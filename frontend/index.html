@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LARK — IoT Smartwatch Dashboard</title>
+    <meta name="description" content="Real-time IoT dashboard for ESP32-based smartwatch monitoring heart rate, SpO2, GPS, and motion data.">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
+    <!-- Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <!-- ========== HEADER ========== -->
+    <header id="app-header">
+        <div class="header-left">
+            <div class="logo-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="url(#logoGrad)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <defs><linearGradient id="logoGrad" x1="0" y1="0" x2="24" y2="24"><stop stop-color="#00f0ff"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs>
+                    <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+                </svg>
+            </div>
+            <h1 class="logo-text">LARK<span class="logo-dot">.</span></h1>
+        </div>
+        <div class="header-center">
+            <span class="header-subtitle">IoT Smartwatch Dashboard</span>
+        </div>
+        <div class="header-right">
+            <div id="connection-status" class="status-badge disconnected">
+                <span class="status-dot"></span>
+                <span class="status-text">Disconnected</span>
+            </div>
+            <div class="header-time" id="header-time">--:--:--</div>
+        </div>
+    </header>
+
+    <!-- ========== MAIN DASHBOARD ========== -->
+    <main id="dashboard">
+
+        <!-- Top stat cards -->
+        <section class="stat-cards" id="stat-cards">
+            <div class="stat-card" id="card-hr">
+                <div class="stat-icon heart-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-label">Heart Rate</span>
+                    <span class="stat-value" id="val-hr">--</span>
+                    <span class="stat-unit">bpm</span>
+                </div>
+                <div class="stat-trend" id="trend-hr"></div>
+            </div>
+
+            <div class="stat-card" id="card-spo2">
+                <div class="stat-icon spo2-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-label">SpO₂</span>
+                    <span class="stat-value" id="val-spo2">--</span>
+                    <span class="stat-unit">%</span>
+                </div>
+                <div class="stat-trend" id="trend-spo2"></div>
+            </div>
+
+            <div class="stat-card" id="card-gps">
+                <div class="stat-icon gps-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-label">GPS Location</span>
+                    <span class="stat-value stat-value-sm" id="val-gps">--, --</span>
+                    <span class="stat-unit">lat, lng</span>
+                </div>
+            </div>
+
+            <div class="stat-card" id="card-gyro">
+                <div class="stat-icon gyro-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-label">Gyroscope</span>
+                    <span class="stat-value stat-value-sm" id="val-gyro">--, --, --</span>
+                    <span class="stat-unit">x, y, z</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Charts Row -->
+        <section class="charts-grid">
+            <div class="panel" id="panel-hr-chart">
+                <div class="panel-header">
+                    <h2>Heart Rate</h2>
+                    <span class="panel-badge hr-badge">Live</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="chart-hr"></canvas>
+                </div>
+            </div>
+
+            <div class="panel" id="panel-spo2-chart">
+                <div class="panel-header">
+                    <h2>SpO₂ Level</h2>
+                    <span class="panel-badge spo2-badge">Live</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="chart-spo2"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Gyro + Map Row -->
+        <section class="charts-grid">
+            <div class="panel" id="panel-gyro-chart">
+                <div class="panel-header">
+                    <h2>Gyroscope</h2>
+                    <span class="panel-badge gyro-badge">Live</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="chart-gyro"></canvas>
+                </div>
+            </div>
+
+            <div class="panel" id="panel-map">
+                <div class="panel-header">
+                    <h2>GPS Tracker</h2>
+                    <span class="panel-badge gps-badge">Live</span>
+                </div>
+                <div id="map" class="map-container"></div>
+            </div>
+        </section>
+
+        <!-- Video + Audio Row -->
+        <section class="media-grid">
+            <div class="panel" id="panel-video">
+                <div class="panel-header">
+                    <h2>Live Camera Feed</h2>
+                    <span class="panel-badge cam-badge">ESP32-CAM</span>
+                </div>
+                <div class="video-container" id="video-container">
+                    <img id="cam-stream" src="" alt="ESP32-CAM Stream" style="display:none;">
+                    <div class="video-placeholder" id="video-placeholder">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.4">
+                            <polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+                        </svg>
+                        <p>Camera feed offline</p>
+                        <div class="cam-url-input">
+                            <input type="text" id="cam-url" placeholder="Enter ESP32-CAM stream URL" />
+                            <button id="btn-cam-connect" onclick="connectCamera()">Connect</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel" id="panel-audio">
+                <div class="panel-header">
+                    <h2>Audio Player</h2>
+                    <span class="panel-badge audio-badge">Upload & Play</span>
+                </div>
+                <div class="audio-section" id="audio-section">
+                    <div class="audio-upload">
+                        <label for="audio-file-input" class="upload-btn" id="upload-label">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                            Upload Audio
+                        </label>
+                        <input type="file" id="audio-file-input" accept="audio/*" multiple style="display:none">
+                    </div>
+                    <div class="audio-playlist" id="audio-playlist">
+                        <p class="playlist-empty">No files uploaded yet</p>
+                    </div>
+                    <div class="audio-player" id="audio-player" style="display:none">
+                        <div class="now-playing" id="now-playing">No track selected</div>
+                        <audio id="audio-element"></audio>
+                        <div class="player-controls">
+                            <button id="btn-prev" class="ctrl-btn" onclick="prevTrack()">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5" stroke="currentColor" stroke-width="2"/></svg>
+                            </button>
+                            <button id="btn-play-pause" class="ctrl-btn play-btn" onclick="togglePlayPause()">
+                                <svg id="icon-play" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                                <svg id="icon-pause" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" style="display:none"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                            </button>
+                            <button id="btn-next" class="ctrl-btn" onclick="nextTrack()">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2"/></svg>
+                            </button>
+                        </div>
+                        <div class="seek-bar-container">
+                            <span id="seek-current">0:00</span>
+                            <input type="range" id="seek-bar" class="seek-bar" min="0" max="100" value="0">
+                            <span id="seek-duration">0:00</span>
+                        </div>
+                        <div class="volume-container">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                            <input type="range" id="volume-bar" class="volume-bar" min="0" max="100" value="80">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Scripts -->
+    <script src="js/charts.js"></script>
+    <script src="js/map.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/app.js"></script>
+
+</body>
+</html>
