@@ -45,6 +45,7 @@ Open `frontend/index.html` in your browser. If running the backend on the same m
 ### 3. ESP32 Firmware (Optional — for real hardware)
 
 **Prerequisites:**
+
 - ESP32 Dev Board (e.g. ESP32-WROOM-32)
 - Arduino IDE with **ESP32 board package** installed (Boards Manager → search "esp32" by Espressif)
 - USB cable for flashing
@@ -67,6 +68,7 @@ Open `frontend/index.html` in your browser. If running the backend on the same m
 **Verify Connection:**
 
 Open the Serial Monitor (115200 baud). You should see:
+
 ```
 === ESP32 Smartwatch Firmware ===
 Connecting to WiFi 'YOUR_WIFI_SSID'...
@@ -76,6 +78,7 @@ Connected! IP: 192.168.1.xxx
 ```
 
 To stop the built-in simulator once real hardware is connected:
+
 ```bash
 curl -X POST http://localhost:8000/api/simulate/stop
 ```
@@ -140,8 +143,8 @@ LARK_site/
 
 The firmware ships with simulated sensor values for testing. To use real hardware, replace the `updateSimulatedSensors()` function in the `.ino` file with actual sensor reads:
 
-| Sensor | Module | Arduino Library |
-|---|---|---|
+| Sensor            | Module   | Arduino Library   |
+| ----------------- | -------- | ----------------- |
 | Heart Rate + SpO₂ | MAX30102 | SparkFun MAX3010x |
-| Gyroscope | MPU6050 | Adafruit MPU6050 |
-| GPS | NEO-6M | TinyGPSPlus |
+| Gyroscope         | MPU6050  | Adafruit MPU6050  |
+| GPS               | NEO-6M   | TinyGPSPlus       |
